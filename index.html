@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Calculator (Dark Mode Unlimited)</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#0b0f1a"/>
+
+    <style>
+        /* --- CSS Styles (Dark Mode) --- */
+        
+        :root{
+            --bg:#0b0f1a; 
+            --panel:#0f1422; 
+            --glass:rgba(255,255,255,.06);
+            --text:#eaf0ff; 
+            --muted:#9aa3b2;
+            
+            --btn:#1b2336; 
+            --btn-hi:#222c46; 
+            --op:#ff9f1a; 
+            --op-ghost:#2a2f42;
+            
+            --focus:#3b82f6; 
+            --danger:#93343d; 
+            --dangerText:#ffe0e0;
+            
+            --live-result-text: var(--muted); 
+            --expression-text: var(--text);  
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', ui-rounded, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            background:radial-gradient(1000px 600px at 20% -10%, #111a33, transparent), linear-gradient(180deg,#0a0d17,#12192b);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .calculator {
+            width: 100%;
+            max-width: 360px;
+            background: var(--panel); 
+            border-radius: 28px; 
+            padding: 18px; 
+            position: relative;
+            box-shadow: 0 18px 40px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.05);
+        }
+
+        /* ডিসপ্লে এরিয়া */
+        .display {
+            background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+            border-radius:22px; 
+            padding:18px; 
+            text-align:right; 
+            margin-bottom:14px;
+            box-shadow:inset 0 0 0 1px var(--glass), 0 10px 30px rgba(0,0,0,.25);
+            backdrop-filter: blur(6px);
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .expression {
+            font-size: clamp(42px, 8vw, 60px); 
+            font-weight: 800;
+            letter-spacing: .5px;
+            color: var(--expression-text); 
+            min-height: 60px;
+            /* আনলিমিটেড ইনপুটের জন্য স্ক্রলিং চালু রাখা হয়েছে */
+            overflow-x: auto; 
+            white-space: nowrap;
+            order: 1; 
+        }
+        
+        .result {
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--live-result-text); 
+            min-height: 30px;
+            /* আনলিমিটেড ইনপুটের জন্য স্ক্রলিং চালু রাখা হয়েছে */
+            overflow-x: auto; 
+            white-space: nowrap;
+            order: 2; 
+        }
+        
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .keypad button {
+            appearance:none; border:0; border-radius:999px; height:64px; color:var(--text);
+            background:linear-gradient(180deg,var(--btn),var(--btn-hi));
+            box-shadow: 0 8px 18px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.04);
+            font-size:20px; cursor:pointer; user-select:none; transition: transform .06s ease, box-shadow .2s ease, outline-color .2s ease, background .2s ease;
+        }
+
+        button.key-op { background:var(--op); color:#1b1204; font-weight:800; }
+        button.key-func { background:var(--op-ghost); }
+        button.key-danger { background:linear-gradient(180deg,#612831,#4b1f26); color:var(--dangerText); }
+        
+        button.key-zero{ grid-column:span 2; }
+        button:active{ transform:translateY(2px); }
+        button:focus, button:focus-visible{ outline:4px solid var(--focus); outline-offset:2px; }
+        
+        .top{
+            width: 100%;
+            max-width: 360px;
+            display:flex; 
+            justify-content:space-between; 
+            align-items:center; 
+            margin-bottom:10px; 
+            color:var(--muted); 
+            font-size:14px;
+        }
+        .toggle{ background:#19223a; color:#cfe1ff; border:0; padding:8px 12px; border-radius:12px; cursor:pointer; }
+        
+    </style>
+</head>
+<body>
+
+    <div class="top">
+        <span>Pro Calculator</span>
+        <button id="a2hs" class="toggle">Install</button>
+    </div>
+
+    <div class="calculator">
+        
+        <div class="display">
+            <div class="expression" id="expression-display">0</div>
+            <div class="result" id="result-display"></div>
+        </div>
+
+        <div class="keypad" id="keypad">
+            <button class="key-func key-danger" data-action="clear">AC</button>
+            <button class="key-func" data-action="backspace">⌫</button>
+            <button class="key-func" data-action="sign">+/−</button>
+            <button class="key-op" data-action="divide" data-eval="/" data-display="÷">÷</button>
+            
+            <button class="key" data-key="7">7</button>
+            <button class="key" data-key="8">8</button>
+            <button class="key" data-key="9">9</button>
+            <button class="key-op" data-action="multiply" data-eval="*" data-display="×">×</button>
+            
+            <button class="key" data-key="4">4</button>
+            <button class="key" data-key="5">5</button>
+            <button class="key" data-key="6">6</button>
+            <button class="key-op" data-action="minus" data-eval="-" data-display="−">−</button>
+
+            <button class="key" data-key="1">1</button>
+            <button class="key" data-key="2">2</button>
+            <button class="key" data-key="3">3</button>
+            <button class="key-op" data-action="plus" data-eval="+" data-display="+">+</button>
+
+            <button class="key-func" data-action="percent">%</button>
+            <button class="key key-zero" data-key="0">0</button>
+            <button class="key" data-action="dot">.</button>
+            <button class="key-op" data-action="equals">=</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const expressionDisplay = document.getElementById('expression-display');
+            const resultDisplay = document.getElementById('result-display');
+            const keypad = document.getElementById('keypad');
+
+            let expression = '0'; 
+            let evalString = '0'; 
+            let finalized = false; 
+
+            keypad.addEventListener('click', e => {
+                if (!e.target.matches('button')) return;
+
+                const button = e.target;
+                const action = button.dataset.action;
+                const key = button.dataset.key;
+
+                if (key) {
+                    handleNumber(key);
+                } else if (action === 'dot') {
+                    handleDot();
+                } else if (action === 'clear') {
+                    clearAll();
+                } else if (action === 'backspace') {
+                    deleteLast();
+                } else if (['plus', 'minus', 'multiply', 'divide'].includes(action)) {
+                    handleOperator(button);
+                } else if (action === 'percent') {
+                    calculatePercent();
+                } else if (action === 'sign') {
+                    toggleSign();
+                } else if (action === 'equals') {
+                    calculateEquals();
+                    return; 
+                }
+
+                updateDisplay();
+            });
+
+            // --- Handler Functions ---
+
+            // *** পরিবর্তিত ফাংশন (আনলিমিটেড ইনপুট) ***
+            function handleNumber(num) {
+                if (finalized || expression === '0') {
+                    expression = num;
+                    evalString = num;
+                    finalized = false;
+                } else {
+                    // পূর্বে এখানে ক্যারেক্টার লিমিট ছিল, তা অপসারণ করা হলো
+                    expression += num;
+                    evalString += num;
+                }
+            }
+
+            function handleDot() {
+                if (finalized) {
+                    expression = '0.';
+                    evalString = '0.';
+                    finalized = false;
+                    return;
+                }
+                const lastNum = expression.match(/(\d+\.?\d*)$/);
+                if (!lastNum || !lastNum[0].includes('.')) {
+                    expression += '.';
+                    evalString += '.';
+                }
+            }
+
+            function handleOperator(button) {
+                finalized = false;
+                const opDisplay = button.dataset.display;
+                const opEval = button.dataset.eval;
+
+                if (['÷', '×', '−', '+'].includes(expression.slice(-1))) {
+                    expression = expression.slice(0, -1) + opDisplay;
+                    evalString = evalString.slice(0, -1) + opEval;
+                } else {
+                    expression += opDisplay;
+                    evalString += opEval;
+                }
+            }
+
+            function clearAll() {
+                expression = '0';
+                evalString = '0';
+                finalized = false;
+                expressionDisplay.textContent = '0';
+                resultDisplay.textContent = '';
+            }
+            
+            function deleteLast() {
+                if (finalized) clearAll();
+                
+                expression = expression.slice(0, -1);
+                evalString = evalString.slice(0, -1);
+                
+                if (expression === '') {
+                    expression = '0';
+                    evalString = '0';
+                }
+            }
+
+            function calculateEquals() {
+                const result = safeEval(evalString, true); 
+                if (result === null) {
+                    expressionDisplay.textContent = 'Error';
+                    resultDisplay.textContent = '';
+                } else {
+                    resultDisplay.textContent = '';
+                    expressionDisplay.textContent = formatResult(result, 'en-US'); 
+                    
+                    expression = String(result);
+                    evalString = String(result);
+                }
+                finalized = true;
+            }
+
+            /* * --- Corrected Percentage Logic --- */
+            function calculatePercent() {
+                finalized = false;
+                
+                const match = evalString.match(/([\+\-\*\/])?([\d\.]+)$/);
+
+                if (!match) {
+                    const result = safeEval(evalString, true);
+                    if (result === null) return;
+                    
+                    const percentValue = result / 100;
+                    expression = String(percentValue);
+                    evalString = String(percentValue);
+                    finalized = true;
+                    return;
+                }
+
+                const operator = match[1] || ''; 
+                const percentValue = match[2];  
+                
+                const precedingExpression = evalString.substring(0, match.index + (operator ? 1 : 0));
+                
+                const baseValue = safeEval(precedingExpression, false) || 0;
+                const percentage = parseFloat(percentValue) / 100;
+                
+                let newExpressionPart;
+
+                switch (operator) {
+                    case '*':
+                    case '/':
+                        newExpressionPart = percentage;
+                        break;
+                    case '+':
+                    case '-':
+                        newExpressionPart = baseValue * percentage; 
+                        break;
+                    default:
+                        newExpressionPart = percentage;
+                        break;
+                }
+
+                evalString = precedingExpression + newExpressionPart;
+                
+                const lastNumStart = expression.lastIndexOf(percentValue);
+                if (lastNumStart !== -1) {
+                    expression = expression.substring(0, lastNumStart) + percentValue + '%';
+                } else {
+                    expression = percentValue + '%';
+                }
+
+                updateDisplay();
+            }
+
+            function toggleSign() {
+                const result = safeEval(evalString, false);
+                if (result === null || result === 0) return;
+
+                const toggledValue = result * -1;
+                expression = String(toggledValue);
+                evalString = String(toggledValue);
+                finalized = false;
+            }
+
+            // --- Display and Eval Functions ---
+
+            function updateDisplay() {
+                if (finalized) return; 
+
+                expressionDisplay.textContent = expression;
+                
+                try {
+                    const liveResult = safeEval(evalString, false); 
+                    if (liveResult !== null && String(liveResult) !== expression) {
+                        resultDisplay.textContent = formatResult(liveResult, 'en-US'); 
+                    } else {
+                        resultDisplay.textContent = '';
+                    }
+                } catch (e) {
+                    resultDisplay.textContent = '';
+                }
+            }
+
+            // Safe evaluation function
+            function safeEval(str, isFinal) {
+                if (!str || str === '0') return null;
+                
+                let cleanStr = str;
+                
+                if (!isFinal && ['+', '-', '*', '/'].includes(str.slice(-1))) {
+                    cleanStr = str.slice(0, -1);
+                }
+                
+                if (!cleanStr) return null;
+
+                try {
+                    const result = new Function('return ' + cleanStr)();
+
+                    if (!Number.isFinite(result)) return null;
+
+                    return result;
+                } catch (e) {
+                    return null;
+                }
+            }
+            
+            // Format result with English localization
+            function formatResult(num, locale) {
+                if (num === null) return '';
+                
+                if (Math.abs(num) > 1e12 || (Math.abs(num) < 1e-6 && num !== 0)) {
+                    return num.toExponential(4);
+                }
+                
+                let numStr = String(Number(num.toFixed(10)));
+                return Number(numStr).toLocaleString(locale, { maximumFractionDigits: 10 });
+            }
+
+            // PWA Install Logic
+            let deferredPrompt=null;
+            window.addEventListener('beforeinstallprompt',(e)=>{ e.preventDefault(); deferredPrompt=e; });
+            document.getElementById('a2hs').addEventListener('click', async ()=>{
+                if(!deferredPrompt) return;
+                deferredPrompt.prompt();
+                await deferredPrompt.userChoice;
+                deferredPrompt=null;
+            }); 
+            
+            clearAll();
+            updateDisplay();
+        });
+    </script>
+
+</body>
+</html>
